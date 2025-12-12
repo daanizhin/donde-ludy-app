@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Donde Ludy Fast Food - Cocina</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .badge { padding:2px 6px; border-radius:4px; font-size:11px; display:inline-block; }
+    .badge-pendiente { background:#ffc107; color:#000; }
+    .badge-preparacion { background:#17a2b8; color:#fff; }
+    .badge-listo { background:#28a745; color:#fff; }
+    .pedido-card { margin-bottom:10px; }
+    .pedido-header { display:flex; justify-content:space-between; align-items:center; }
+    .pedido-cliente { font-weight:600; }
+    .pedido-hora { font-size:12px; opacity:0.8; }
+    .pedido-dir { font-size:12px; margin-top:4px; }
+    .pedido-items { margin-top:8px; font-size:13px; }
+    .pedido-items li { margin-bottom:2px; }
+    .pedido-footer { margin-top:8px; display:flex; justify-content:space-between; align-items:center; }
+    .estado-buttons { display:flex; gap:4px; flex-wrap:wrap; }
+    .btn-chip {
+      border:none;
+      padding:3px 6px;
+      font-size:11px;
+      border-radius:999px;
+      cursor:pointer;
+      background:#eee;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">
+        <img src="images/logo.png" alt="Logo Donde Ludy">
+      </div>
+      <div>
+        <div class="brand">Donde Ludy Fast Food</div>
+        <div class="sub">Vista de cocina</div>
+      </div>
+      <nav class="nav">
+        <a class="link-ghost" href="index.html">Volver a pedidos</a>
+      </nav>
+    </header>
+
+    <main class="main">
+      <section class="card" style="width:100%">
+        <h2 style="margin-top:0">Pedidos en cocina</h2>
+        <div id="pedidosContainer" class="small">No hay pedidos en cocina.</div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>Donde Ludy Fast Food — Cocina.</div>
+    </footer>
+  </div>
+
+  <script>
+    function renderPedidos() {
+      const data = localStorage.getItem('pedidosCocina');
+      const container = document.getElementById('pedidosContainer');
+
+      if (!data) {
+        container.textContent = 'No hay pedidos en cocina.';
+        return;
+      }
+
+      const pedidos = JSON.parse(data);
+      if (!pedidos.length) {
+        container.textContent = 'No hay pedidos en cocina.';
+        return;
+      }
+
+      const cardsHtml = pedidos.map(p => {
+        let badgeClass = 'badge-pendiente';
+        if (p.estado === 'en preparación') badgeClass = 'badge-preparacion';
+        if (p.estado === 'listo') badgeClass = 'badge-listo';
+
+        const itemsHtml = p.items.map(it =>
+          `<li>${it.qty} x ${it.name} - $${it.subtotal.toLocaleString('es-CO')}</li>`
+        ).join('');
+
+        return `
+          <div class="card pedido-card">
+            <div class="pedido-header">
+              <div>
+                <div class="pedido-cliente">${p.cliente}</div>
+                <div class="pedido-dir">${p.direccion || ''}</div>
+              </div>
+              <div style="text-align:right">
+                <div class="pedido-hora">${new Date(p.fecha).toLocaleTimeString()}</div>
+                <span class="badge ${badgeClass}">${p.estado}</span>
+              </div>
+            </div>
+
+            <ul class="pedido-items">
+              ${itemsHtml}
+            </ul>
+
+            <div class="pedido-footer">
+              <div><strong>Total: $${p.total.toLocaleString('es-CO')}</strong></div>
+              <div class="estado-buttons">
+                <button class="btn-chip" onclick="cambiarEstado(${p.id}, 'pendiente')">Pendiente</button>
+                <button class="btn-chip" onclick="cambiarEstado(${p.id}, 'en preparación')">En preparación</button>
+                <button class="btn-chip" onclick="cambiarEstado(${p.id}, 'listo')">Listo</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = cardsHtml;
+    }
+
+    function cambiarEstado(id, nuevoEstado) {
+      const data = localStorage.getItem('pedidosCocina');
+      if (!data) return;
+      const pedidos = JSON.parse(data);
+      const idx = pedidos.findIndex(p => p.id === id);
+      if (idx === -1) return;
+
+      pedidos[idx].estado = nuevoEstado;
+      localStorage.setItem('pedidosCocina', JSON.stringify(pedidos));
+      renderPedidos();
+    }
+
+    document.addEventListener('DOMContentLoaded', renderPedidos);
+  </script>
+</body>
+</html>
